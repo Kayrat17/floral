@@ -1,0 +1,306 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLORAL | Flower Shop</title>
+    <link rel="stylesheet" href="FLOR.CSS">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<div id="authGate" class="auth-gate">
+  <div class="auth-card">
+    <div class="logo">🌸 BAQ flowers</div>
+    <h2>Вход в FLORAL</h2>
+    <p>Войдите в свой аккаунт, чтобы открыть систему магазина.</p>
+    <input id="authEmail" type="email" autocomplete="username" placeholder="Электронная почта">
+    <input id="authPassword" type="password" autocomplete="current-password" placeholder="Пароль">
+    <button class="primary-btn" id="loginButton" onclick="login()">Войти</button>
+    <p id="authMessage" class="auth-message"></p>
+  </div>
+</div>
+
+<div class="sidebar">
+    <div class="logo">🌸 BAQ flowers</div>
+    <p class="menu-label">ГЛАВНОЕ МЕНЮ</p>
+
+    <nav>
+        <button class="nav-btn active" onclick="showPage('dashboard',this)">⌂ Главная</button>
+        <button class="nav-btn" onclick="showPage('products',this)">🌷 Товары</button>
+        <button class="nav-btn" onclick="showPage('sales',this)">💰 Продажи</button>
+        <button class="nav-btn" onclick="showPage('purchases',this)">📦 Закупки</button>
+        <button class="nav-btn" onclick="showPage('expenses',this)">💳 Расходы</button>
+        <button class="nav-btn" onclick="showPage('reports',this)">📊 Отчётность</button>
+        <button class="nav-btn" onclick="showPage('writeoffs',this)">
+    🗑 Списания
+</button>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <span>🌿</span>
+        <p>Цветы — это эмоции</p>
+        <small>FLORAL MANAGEMENT</small>
+    </div>
+</div>
+
+<main class="main">
+
+    <header class="topbar">
+        <div>
+            <p class="welcome">ДОБРО ПОЖАЛОВАТЬ 🌸</p>
+            <h1 id="pageTitle">Главная панель</h1>
+        </div>
+        <div class="date-box">
+            <span id="userBadge">Не выполнен вход</span>
+            <button class="logout-btn" id="logoutButton" onclick="logout()" style="display:none">Выйти</button>
+            <span>📅</span>
+            <span id="currentDate"></span>
+        </div>
+    </header>
+
+    <!-- ГЛАВНАЯ -->
+    <section id="dashboard" class="page">
+
+        <div class="stats-grid">
+            <div class="stat-card pink">
+                <div class="stat-top"><span>Выручка</span><span>💰</span></div>
+                <h2 id="totalSales">0 ₸</h2>
+                <small>Все продажи</small>
+            </div>
+
+            <div class="stat-card purple">
+                <div class="stat-top"><span>Прибыль</span><span>📈</span></div>
+                <h2 id="profit">0 ₸</h2>
+                <small>После расходов</small>
+            </div>
+
+            <div class="stat-card peach">
+                <div class="stat-top"><span>Закупки</span><span>📦</span></div>
+                <h2 id="totalPurchases">0 ₸</h2>
+                <small>Стоимость закупок</small>
+            </div>
+
+            <div class="stat-card green">
+                <div class="stat-top"><span>На складе</span><span>🌷</span></div>
+                <h2 id="stockCount">0</h2>
+                <small>Всего единиц товара</small>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            <div class="panel">
+                <div class="panel-heading">
+                    <h3>Последние продажи</h3>
+                    <span class="tag">История</span>
+                </div>
+                <div id="recentSales"></div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-heading">
+                    <h3>Склад</h3>
+                    <span class="tag">Остатки</span>
+                </div>
+                <div id="lowStock"></div>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- ТОВАРЫ -->
+    <section id="products" class="page hidden">
+
+        <div class="panel">
+            <h3>Добавить новый товар 🌷</h3>
+
+            <div class="form-grid">
+                <input id="productName" placeholder="Название цветка">
+                <input id="productQuantity" type="number" min="1" placeholder="Количество">
+                <input id="productPurchase" type="number" min="0" placeholder="Цена закупки за 1 шт">
+                <input id="productPrice" type="number" min="0.01" placeholder="Цена продажи за 1 шт">
+            </div>
+
+            <button class="primary-btn" onclick="addProduct()">+ Добавить товар</button>
+        </div>
+
+        <div class="panel" id="migrationPanel" style="display:none">
+            <h3>Перенос старых данных</h3>
+            <p>Перенесите данные из этого браузера в облачную базу. Старые данные не удаляются.</p>
+            <button class="primary-btn" onclick="migrateLocalData()">Перенести данные из браузера</button>
+        </div>
+
+        <div class="panel">
+            <h3>Все товары</h3>
+            <div id="productList"></div>
+        </div>
+
+    </section>
+
+    <!-- ПРОДАЖИ -->
+    <section id="sales" class="page hidden">
+
+        <div class="panel">
+            <h3>Новая продажа 💐</h3>
+
+            <select id="saleProduct">
+                <option value="">Выберите товар</option>
+            </select>
+
+            <input id="saleQuantity" type="number" min="1" placeholder="Количество">
+
+            <button class="primary-btn" onclick="sellProduct()">Оформить продажу</button>
+        </div>
+
+        <div class="panel">
+            <h3>История продаж</h3>
+            <div id="salesList"></div>
+        </div>
+
+    </section>
+
+    <!-- ЗАКУПКИ -->
+    <section id="purchases" class="page hidden">
+
+        <div class="panel">
+            <h3>Новая закупка 📦</h3>
+
+            <select id="purchaseProduct">
+                <option value="">Выберите товар</option>
+            </select>
+
+            <input id="purchaseQuantity" type="number" min="1" placeholder="Количество">
+            <input id="purchasePrice" type="number" min="0" placeholder="Цена закупки за 1 шт">
+
+            <button class="primary-btn" onclick="addPurchase()">Сохранить закупку</button>
+        </div>
+
+        <div class="panel">
+            <h3>История закупок</h3>
+            <div id="purchasesList"></div>
+        </div>
+
+    </section>
+
+    <!-- РАСХОДЫ -->
+    <section id="expenses" class="page hidden">
+
+        <div class="panel">
+            <h3>Добавить расход 💳</h3>
+
+            <input id="expenseName" placeholder="Например: аренда, доставка, упаковка">
+            <input id="expenseAmount" type="number" min="0.01" placeholder="Сумма в тенге">
+
+            <button class="primary-btn" onclick="addExpense()">Добавить расход</button>
+        </div>
+
+        <div class="panel">
+            <h3>История расходов</h3>
+            <div id="expensesList"></div>
+        </div>
+
+    </section>
+
+<!-- СПИСАНИЯ -->
+<section id="writeoffs" class="page hidden">
+
+    <div class="panel">
+        <h3>🗑 Новое списание цветов</h3>
+
+        <label>Выберите цветок</label>
+        <select id="writeoffProduct">
+            <option value="">Выберите товар</option>
+        </select>
+
+        <label>Количество</label>
+        <input id="writeoffQuantity" type="number"
+               min="1" placeholder="Сколько цветов списать?">
+
+        <label>Причина списания</label>
+        <select id="writeoffReason">
+            <option value="">Выберите причину</option>
+            <option value="Завял">Завял</option>
+            <option value="Сломался">Сломался</option>
+            <option value="Испортился">Испортился</option>
+            <option value="Брак">Брак</option>
+            <option value="Другое">Другое</option>
+        </select>
+
+        <label>Фотография испорченного товара</label>
+        <input
+            id="writeoffPhoto"
+            type="file"
+            accept="image/*"
+            onchange="previewWriteoffPhoto(event)"
+        >
+
+        <div id="photoPreview" class="photo-preview">
+            <span>🌷 Здесь появится фотография</span>
+        </div>
+
+        <button class="primary-btn" onclick="addWriteoff()">
+            🗑 Подтвердить списание
+        </button>
+    </div>
+
+    <div class="panel">
+        <h3>История списаний</h3>
+        <div id="writeoffsList"></div>
+    </div>
+
+</section>
+
+
+    <!-- ОТЧЁТНОСТЬ -->
+    <section id="reports" class="page hidden">
+
+        <div class="panel">
+            <h3>Финансовая отчётность 📊</h3>
+
+            <div class="report-grid">
+                <div class="report-item">
+                    <span>Общая выручка</span>
+                    <b id="reportSales">0 ₸</b>
+                </div>
+
+                <div class="report-item">
+                    <span>Себестоимость продаж</span>
+                    <b id="reportCost">0 ₸</b>
+                </div>
+
+                <div class="report-item">
+                    <span>Закупки</span>
+                    <b id="reportPurchases">0 ₸</b>
+                </div>
+                
+
+                <div class="report-item">
+                    <span>Расходы</span>
+                    <b id="reportExpenses">0 ₸</b>
+                </div>
+
+                <div class="report-item">
+                    <span>Списания</span>
+                    <b id="reportWriteoffs">0 ₸</b>
+                </div>
+
+                <div class="report-item highlight">
+                    <span>Чистая прибыль</span>
+                    <b id="reportProfit">0 ₸</b>
+                </div>
+            </div>
+
+
+            
+            <button class="primary-btn" onclick="exportReport()">⬇ Скачать отчёт CSV</button>
+        </div>
+
+    </section>
+
+    <footer>🌸 KAITON BAQ — система управления цветочным магазином</footer>
+
+</main>
+
+<script src="SCRIPT.JS"></script>
+</body>
+</html>
